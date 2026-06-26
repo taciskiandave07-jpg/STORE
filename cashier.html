@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sari-Sari Store Cashier System with Barcode</title>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --accent: #10b981;
+            --border: #e5e7eb;
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .container {
+                grid-template-columns: 2fr 1fr;
+            }
+            .header-panel {
+                grid-column: span 2;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            border: 1px solid var(--border);
+        }
+
+        h2 {
+            margin-bottom: 15px;
+            font-size: 1.25rem;
+            color: var(--primary);
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 8px;
+        }
+
+        h3 {
+            margin: 15px 0 10px 0;
+            font-size: 1rem;
+            color: var(--text-main);
+        }
+
+        .header-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .store-title-input {
+            font-size: 1.5rem;
+            font-weight: bold;
+            border: none;
+            border-bottom: 2px dashed var(--primary);
+            outline: none;
+            color: var(--primary);
+            width: 100%;
+            max-width: 400px;
+            background: transparent;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            width: 100%;
+            transition: background 0.2s;
+            text-align: center;
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-success {
+            background: var(--accent);
+        }
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+        }
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .metric-card {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-top: 5px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: #f9fafb;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .calculation-box {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .calc-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 1rem;
+        }
+
+        .calc-row.total {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #166534;
+            border-top: 1px dashed #bbf7d0;
+            padding-top: 8px;
+        }
+
+        .receipt-preview {
+            background: #fff;
+            border: 1px dashed #9ca3af;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 15px;
+            margin-top: 15px;
+            white-space: pre-wrap;
+            font-size: 0.9rem;
+        }
+
+        /* Scanner Area Styles */
+        #scanner-wrapper {
+            border: 2px dashed var(--primary);
+            border-radius: 8px;
+            padding: 10px;
+            background: #fafafa;
+            text-align: center;
+            overflow: hidden;
+        }
+        #interactive-scanner {
+            width: 100%;
+            max-width: 350px;
+            margin: 0 auto;
+            border-radius: 6px;
+        }
+        #scan-alert {
+            margin-top: 8px;
+            font-weight: bold;
+            color: var(--accent);
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div class="card header-panel">
+        <div>
+            <label>Store Name (Tap to Edit)</label>
+            <input type="text" id="storeName" class="store-title-input" value="My Sari-Sari Store">
+        </div>
+        <div>
+            <p style="color: var(--text-muted); font-size: 0.85rem;" id="liveClock"></p>
+        </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        
+        <div class="card">
+            <h2>Dashboard Overview</h2>
+            <div class="dashboard-grid">
+                <div class="metric-card">
+                    <label>Total Sales Today</label>
+                    <div class="metric-value" id="dashSales">₱0.00</div>
+                </div>
+                <div class="metric-card">
+                    <label>Transactions</label>
+                    <div class="metric-value" id="dashTransactions">0</div>
+                </div>
+                <div class="metric-card">
+                    <label>Products Loaded</label>
+                    <div class="metric-value" id="dashProducts">3</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📷 Barcode Camera Scanner</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+                Point your camera at a product barcode to automatically add 1 unit directly to your active cart.
+            </p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                <button class="btn btn-success" id="start-scan-btn" onclick="startScanner()">Start Camera Scanner</button>
+                <button class="btn btn-danger" id="stop-scan-btn" onclick="stopScanner()" disabled>Stop Scanner</button>
+            </div>
+            <div id="scanner-wrapper">
+                <div id="interactive-scanner"></div>
+                <div id="scan-alert"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>New Transaction</h2>
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px;" class="form-group">
+                <div>
+                    <label>Search / Select Product</label>
+                    <select id="productSearch" onchange="handleProductSelect()">
+                        <option value="">-- Choose an Item --</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Price Preview</label>
+                    <input type="text" id="pricePreview" readonly placeholder="₱0.00" style="background: #f3f4f6;">
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px;" class="form-group">
+                <div>
+                    <label>Quantity</label>
+                    <input type="number" id="checkoutQty" value="1" min="1">
+                </div>
+                <div style="display: flex; align-items: flex-end;">
+                    <button class="btn" onclick="addToCart()">Add to Cart</button>
+                </div>
+            </div>
+
+            <h3>Current Cart</h3>
+            <table id="cartTable">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Qty</th>
+                        <th>Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>Add / Update Product Catalog</h2>
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px;" class="form-group">
+                <div>
+                    <label>Product Name</label>
+                    <input type="text" id="newProdName" placeholder="e.g., Pancit Canton">
+                </div>
+                <div>
+                    <label>Price (₱)</label>
+                    <input type="number" id="newProdPrice" placeholder="0.00" min="0" step="0.01">
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px;">
+                <div>
+                    <label>Barcode ID (Optional)</label>
+                    <input type="text" id="newProdBarcode" placeholder="Scan or type barcode string">
+                </div>
+                <div style="display: flex; align-items: flex-end;">
+                    <button class="btn btn-success" onclick="registerProduct()">Save Item</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="card">
+            <h2>Payment & Calculation</h2>
+            
+            <div class="calculation-box">
+                <div class="calc-row">
+                    <span>Subtotal:</span>
+                    <span id="calcSubtotal">₱0.00</span>
+                </div>
+                <div class="form-group" style="margin-top: 10px;">
+                    <label style="color: var(--text-main)">Amount Tendered / Cash Paid (₱)</label>
+                    <input type="number" id="cashReceived" placeholder="e.g., 500" oninput="calculateChange()">
+                </div>
+                <div class="calc-row total">
+                    <span>Change Due:</span>
+                    <span id="calcChange">₱0.00</span>
+                </div>
+            </div>
+
+            <button class="btn btn-success" style="margin-top: 15px; padding: 15px;" onclick="processTransaction()">
+                💳 Process & Save Receipt Image
+            </button>
+            
+            <h3 style="margin-top: 20px; font-size: 0.9rem; color: var(--text-muted);">Receipt Preview</h3>
+            <div class="receipt-preview" id="receiptText">No active transaction.</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    
+    ];
+    let cart = [];
+    let totalSales = 0;
+    let transactionCount = 0;
+    let html5QrcodeScanner = null;
+
+    window.onload = function() {
+        updateProductDropdown();
+        updateDashboard();
+        
+        setInterval(() => {
+            document.getElementById('liveClock').innerText = new Date().toLocaleString();
+        }, 1000);
+    };
+
+    // Camera Scan Implementation
+    function startScanner() {
+        document.getElementById('start-scan-btn').disabled = true;
+        document.getElementById('stop-scan-btn').disabled = false;
+        document.getElementById('scan-alert').innerText = "Initializing camera...";
+
+        html5QrcodeScanner = new Html5Qrcode("interactive-scanner");
+        
+        // Configuration: scan barcodes and QR codes
+        const config = { 
+            fps: 10, 
+            qrbox: { width: 250, height: 150 },
+            formatsToSupport: [ 
+                Html5QrcodeSupportedFormats.EAN_13, 
+                Html5QrcodeSupportedFormats.EAN_8, 
+                Html5QrcodeSupportedFormats.UPC_A, 
+                Html5QrcodeSupportedFormats.UPC_E, 
+                Html5QrcodeSupportedFormats.QR_CODE 
+            ]
+        };
+
+        html5QrcodeScanner.start(
+            { facingMode: "environment" }, // Prefer back camera
+            config,
+            onScanSuccess,
+            onScanFailure
+        ).catch(err => {
+            console.error("Camera startup error:", err);
+            document.getElementById('scan-alert').innerText = "Camera access denied or missing.";
+            stopScanner();
+        });
+    }
+
+    function stopScanner() {
+        document.getElementById('start-scan-btn').disabled = false;
+        document.getElementById('stop-scan-btn').disabled = true;
+        document.getElementById('scan-alert').innerText = "";
+
+        if (html5QrcodeScanner) {
+            html5QrcodeScanner.stop().then(() => {
+                html5QrcodeScanner.clear();
+            }).catch(err => console.error("Failed to clear scanner state:", err));
+        }
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+        // Find if code matches inventory database
+        const matchedItem = products.find(p => p.barcode === decodedText);
+        const alertBox = document.getElementById('scan-alert');
+
+        if (matchedItem) {
+            // Found! Automatically add 1 unit to checkout cart
+            autoAddByBarcode(matchedItem);
+            alertBox.style.color = "var(--accent)";
+            alertBox.innerText = `Matched & Added: ${matchedItem.name} (₱${matchedItem.price.toFixed(2)})`;
+        } else {
+            // Not Found: display warning notice and auto-populate catalog form field helper
+            alertBox.style.color = "var(--danger)";
+            alertBox.innerText = `Unknown Barcode: ${decodedText}`;
+            document.getElementById('newProdBarcode').value = decodedText;
+        }
+
+        // Temporary flash message cleanup
+        setTimeout(() => { if(alertBox.innerText.includes(decodedText)) alertBox.innerText = ""; }, 4000);
+    }
+
+    function onScanFailure(error) {
+        // Silent loop capture adjustments—no need to spam alerts while looking for barcode
+    }
+
+    function autoAddByBarcode(item) {
+        const existingCartItem = cart.find(c => c.name === item.name);
+        if (existingCartItem) {
+            existingCartItem.qty += 1;
+            existingCartItem.total = existingCartItem.qty * existingCartItem.price;
+        } else {
+            cart.push({
+                name: item.name,
+                price: item.price,
+                qty: 1,
+                total: item.price
+            });
+        }
+        renderCart();
+    }
+
+    // Standard Inventory/Catalog Actions
+    function updateProductDropdown() {
+        const dropdown = document.getElementById('productSearch');
+        dropdown.innerHTML = '<option value="">-- Choose an Item --</option>';
+        products.sort((a,b) => a.name.localeCompare(b.name)).forEach(prod => {
+            let opt = document.createElement('option');
+            opt.value = prod.name;
+            opt.textContent = `${prod.name} (₱${prod.price.toFixed(2)})`;
+            dropdown.appendChild(opt);
+        });
+        document.getElementById('dashProducts').innerText = products.length;
+    }
+
+    function handleProductSelect() {
+        const selectedName = document.getElementById('productSearch').value;
+        const matchedProduct = products.find(p => p.name === selectedName);
+        if (matchedProduct) {
+            document.getElementById('pricePreview').value = `₱${matchedProduct.price.toFixed(2)}`;
+        } else {
+            document.getElementById('pricePreview').value = '';
+        }
+    }
+
+    function registerProduct() {
+        const name = document.getElementById('newProdName').value.trim();
+        const price = parseFloat(document.getElementById('newProdPrice').value);
+        const barcode = document.getElementById('newProdBarcode').value.trim();
+
+        if (!name || isNaN(price) || price < 0) {
+            alert("Please enter a valid product name and price.");
+            return;
+        }
+
+        const existingIdx = products.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+        if (existingIdx > -1) {
+            products[existingIdx].price = price;
+            if(barcode) products[existingIdx].barcode = barcode;
+        } else {
+            products.push({ name, price, barcode });
+        }
+
+        document.getElementById('newProdName').value = '';
+        document.getElementById('newProdPrice').value = '';
+        document.getElementById('newProdBarcode').value = '';
+        updateProductDropdown();
+        alert(`Success: saved "${name}" at ₱${price.toFixed(2)}`);
+    }
+
+    function addToCart() {
+        const prodName = document.getElementById('productSearch').value;
+        const qty = parseInt(document.getElementById('checkoutQty').value);
+
+        if (!prodName || isNaN(qty) || qty <= 0) {
+            alert("Please select an item and valid quantity.");
+            return;
+        }
+
+        const item = products.find(p => p.name === prodName);
+        autoAddByBarcode(item); // utilize shared addition module logic
+        
+        if(qty > 1) { // adjust if manually specifying greater starting counts
+            const target = cart.find(c => c.name === prodName);
+            target.qty += (qty - 1);
+            target.total = target.qty * target.price;
+            renderCart();
+        }
+
+        document.getElementById('productSearch').value = '';
+        document.getElementById('pricePreview').value = '';
+        document.getElementById('checkoutQty').value = 1;
+    }
+
+    function renderCart() {
+        const tbody = document.querySelector('#cartTable tbody');
+        tbody.innerHTML = '';
+        let subtotal = 0;
+
+        cart.forEach(item => {
+            subtotal += item.total;
+            let row = `<tr>
+                <td>${item.name}</td>
+                <td>${item.qty}</td>
+                <td>₱${item.price.toFixed(2)}</td>
+                <td>₱${item.total.toFixed(2)}</td>
+            </tr>`;
+            tbody.innerHTML += row;
+        });
+
+        document.getElementById('calcSubtotal').innerText = `₱${subtotal.toFixed(2)}`;
+        calculateChange();
+    }
+
+    function calculateChange() {
+        const subtotal = cart.reduce((sum, item) => sum + item.total, 0);
+        const cash = parseFloat(document.getElementById('cashReceived').value) || 0;
+        const change = cash - subtotal;
+
+        document.getElementById('calcChange').innerText = change >= 0 ? `₱${change.toFixed(2)}` : '₱0.00';
+        return { subtotal, cash, change };
+    }
+
+    function updateDashboard() {
+        document.getElementById('dashSales').innerText = `₱${totalSales.toFixed(2)}`;
+        document.getElementById('dashTransactions').innerText = transactionCount;
+    }
+
+    function processTransaction() {
+        const math = calculateChange();
+        if (cart.length === 0) {
+            alert("Your cart is empty.");
+            return;
+        }
+        if (math.cash < math.subtotal) {
+            alert("Insufficient cash provided.");
+            return;
+        }
+
+        totalSales += math.subtotal;
+        transactionCount++;
+        updateDashboard();
+
+        const storeName = document.getElementById('storeName').value || "Sari-Sari Store";
+        const dateStr = new Date().toLocaleString();
+
+        let receiptLines = [];
+        receiptLines.push(`================================`);
+        receiptLines.push(storeName.toUpperCase().padStart(22 + Math.floor(storeName.length/2)));
+        receiptLines.push(`Date: ${dateStr}`);
+        receiptLines.push(`--------------------------------`);
+        cart.forEach(i => {
+            let itemLine = `${i.name} x${i.qty}`.padEnd(22) + `₱${i.total.toFixed(2).padStart(8)}`;
+            receiptLines.push(itemLine);
+        });
+        receiptLines.push(`--------------------------------`);
+        receiptLines.push(`TOTAL Due:`.padEnd(22) + `₱${math.subtotal.toFixed(2).padStart(8)}`);
+        receiptLines.push(`Cash Tendered:`.padEnd(22) + `₱${math.cash.toFixed(2).padStart(8)}`);
+        receiptLines.push(`Change Out:`.padEnd(22) + `₱${math.change.toFixed(2).padStart(8)}`);
+        receiptLines.push(`================================`);
+        receiptLines.push(`    Thank you! Come again.     `);
+
+        const plainTextReceipt = receiptLines.join('\n');
+        document.getElementById('receiptText').innerText = plainTextReceipt;
+
+        generateReceiptImage(storeName, dateStr, cart, math);
+
+        cart = [];
+        document.getElementById('cashReceived').value = '';
+        renderCart();
+    }
+
+    function generateReceiptImage(store, date, items, financial) {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = 400;
+        canvas.height = 240 + (items.length * 28);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = '#000000';
+        ctx.font = 'bold 20px Courier New';
+        ctx.textAlign = 'center';
+        ctx.fillText(store.toUpperCase(), 200, 40);
+
+        ctx.font = '14px Courier New';
+        ctx.fillText(date, 200, 65);
+        
+        ctx.textAlign = 'left';
+        ctx.fillText("------------------------------------------", 15, 85);
+
+        let currentY = 110;
+        ctx.font = '15px Courier New';
+        items.forEach(item => {
+            ctx.fillText(`${item.name} (x${item.qty})`, 20, currentY);
+            ctx.textAlign = 'right';
+            ctx.fillText(`₱${item.total.toFixed(2)}`, 380, currentY);
+            ctx.textAlign = 'left';
+            currentY += 25;
+        });
+
+        ctx.fillText("------------------------------------------", 15, currentY);
+        currentY += 25;
+
+        ctx.fillText(`TOTAL DUE:`, 20, currentY);
+        ctx.textAlign = 'right'; ctx.fillText(`₱${financial.subtotal.toFixed(2)}`, 380, currentY); ctx.textAlign = 'left';
+        currentY += 25;
+
+        ctx.fillText(`CASH PAID:`, 20, currentY);
+        ctx.textAlign = 'right'; ctx.fillText(`₱${financial.cash.toFixed(2)}`, 380, currentY); ctx.textAlign = 'left';
+        currentY += 25;
+
+        ctx.font = 'bold 16px Courier New';
+        ctx.fillText(`CHANGE DUE:`, 20, currentY);
+        ctx.textAlign = 'right'; ctx.fillText(`₱${financial.change.toFixed(2)}`, 380, currentY); ctx.textAlign = 'left';
+        
+        currentY += 35;
+        ctx.font = 'italic 14px Courier New';
+        ctx.textAlign = 'center';
+        ctx.fillText("Salamat! Balik kayo muli.", 200, currentY);
+
+        const imageURI = canvas.toDataURL("image/png");
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.href = imageURI;
+        downloadAnchor.download = `Receipt_${Date.now()}.png`;
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        document.body.removeChild(downloadAnchor);
+    }
+</script>
+
+</body>
+</html>
